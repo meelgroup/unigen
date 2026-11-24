@@ -2,16 +2,12 @@
   description = "Almost-uniform sampler";
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-    # cadiback, evalmaxsat and treedecomp are not used by unigen directly, but
-    # our deps (cryptominisat, arjun, approxmc) pull them in, and approxmc's
-    # exported config needs treedecomp. Declare them here as single anchors so
-    # the whole tree shares one of each instead of duplicating them in flake.lock.
-    cadiback = {
+    # meel-cadiback and treedecomp are not used by unigen directly, but our deps
+    # (cryptominisat, arjun, approxmc) pull them in, and approxmc's exported
+    # config needs treedecomp. Declare them here as single anchors so the whole
+    # tree shares one of each instead of duplicating them in flake.lock.
+    meel-cadiback = {
       url = "github:meelgroup/cadiback/main";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    evalmaxsat = {
-      url = "github:meelgroup/EvalMaxSAT/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     treedecomp = {
@@ -21,7 +17,7 @@
     cryptominisat = {
       url = "github:msoos/cryptominisat/master";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.cadiback.follows = "cadiback";
+      inputs.meel-cadiback.follows = "meel-cadiback";
     };
     sbva = {
       url = "github:meelgroup/sbva/master";
@@ -30,21 +26,19 @@
     arjun = {
       url = "github:meelgroup/arjun/master";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.cadiback.follows = "cadiback";
-      inputs.cadical.follows = "cadiback/cadical";
+      inputs.meel-cadiback.follows = "meel-cadiback";
+      inputs.meel-cadical.follows = "meel-cadiback/meel-cadical";
       inputs.cryptominisat.follows = "cryptominisat";
       inputs.sbva.follows = "sbva";
-      inputs.evalmaxsat.follows = "evalmaxsat";
       inputs.treedecomp.follows = "treedecomp";
     };
     approxmc = {
       url = "github:meelgroup/approxmc/master";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.cadiback.follows = "cadiback";
+      inputs.meel-cadiback.follows = "meel-cadiback";
       inputs.arjun.follows = "arjun";
       inputs.cryptominisat.follows = "cryptominisat";
       inputs.sbva.follows = "sbva";
-      inputs.evalmaxsat.follows = "evalmaxsat";
       inputs.treedecomp.follows = "treedecomp";
     };
   };
@@ -52,8 +46,7 @@
     {
       self,
       nixpkgs,
-      cadiback,
-      evalmaxsat,
+      meel-cadiback,
       treedecomp,
       cryptominisat,
       sbva,
@@ -79,7 +72,6 @@
           sbva,
           arjun,
           approxmc,
-          evalmaxsat,
           treedecomp,
         }:
         stdenv.mkDerivation {
@@ -112,7 +104,6 @@
             sbva
             arjun
             approxmc
-            evalmaxsat
             treedecomp
           ];
         };
@@ -126,7 +117,6 @@
             sbva = sbva.packages.${system}.sbva;
             arjun = arjun.packages.${system}.arjun;
             approxmc = approxmc.packages.${system}.approxmc;
-            evalmaxsat = evalmaxsat.packages.${system}.evalmaxsat;
             treedecomp = treedecomp.packages.${system}.treedecomp;
           };
         in
