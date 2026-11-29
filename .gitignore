@@ -11,3 +11,4 @@ build-slowdebug/
 build-wasm/
 result
 barbarik
+/.claude
