@@ -5,14 +5,11 @@
         "arjun": [
           "arjun"
         ],
-        "cadiback": [
-          "cadiback"
-        ],
         "cryptominisat": [
           "cryptominisat"
         ],
-        "evalmaxsat": [
-          "evalmaxsat"
+        "meel-cadiback": [
+          "meel-cadiback"
         ],
         "nixpkgs": [
           "nixpkgs"
@@ -25,34 +22,30 @@
         ]
       },
       "locked": {
-        "lastModified": 1795380365,
-        "narHash": "sha256-ieKx3e7poE94hdoUw4MZATrBq5jCXikfzHNwTtfIW1w=",
+        "lastModified": 1797808455,
+        "narHash": "sha256-DwCzj8yFGFesat4PUXDF26/I212JLZQ1ye405Cqn1yU=",
         "owner": "meelgroup",
         "repo": "approxmc",
-        "rev": "5a4e40f401bb3a685d63ee2c7d901b14266797fd",
+        "rev": "3320864d466bd480fd0e3052a6e12ea0e6b998cb",
         "type": "github"
       },
       "original": {
         "owner": "meelgroup",
-        "ref": "master",
+        "ref": "release/v4.4.3",
         "repo": "approxmc",
         "type": "github"
       }
     },
     "arjun": {
       "inputs": {
-        "cadiback": [
-          "cadiback"
-        ],
-        "cadical": [
-          "cadiback",
-          "cadical"
-        ],
         "cryptominisat": [
           "cryptominisat"
         ],
-        "evalmaxsat": [
-          "evalmaxsat"
+        "meel-cadiback": [
+          "meel-cadiback"
+        ],
+        "meel-cadical": [
+          "meel-cadical"
         ],
         "nixpkgs": [
           "nixpkgs"
@@ -65,121 +58,101 @@
         ]
       },
       "locked": {
-        "lastModified": 1795379932,
-        "narHash": "sha256-pyace6M/VWj7xK9cvMtMHDKqpsWuy9xgqQZ02km9R3Q=",
+        "lastModified": 1796332370,
+        "narHash": "sha256-7dKV1mV576cWigY5EdD9tIUwwPddOhpnbt7B7dS/AgM=",
         "owner": "meelgroup",
         "repo": "arjun",
-        "rev": "689b76d3ee2a23ccb1e54da010e7b5f6238c47da",
+        "rev": "c35c25c103df2a9acf0e36f49aa99fae44116716",
         "type": "github"
       },
       "original": {
         "owner": "meelgroup",
-        "ref": "master",
+        "ref": "release/v2.11.0",
         "repo": "arjun",
-        "type": "github"
-      }
-    },
-    "cadiback": {
-      "inputs": {
-        "cadical": "cadical",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795379333,
-        "narHash": "sha256-3caoEfSSpz2F+EyZb0bYqZkpTPXXRHM8G3Lyr4F6wQc=",
-        "owner": "meelgroup",
-        "repo": "cadiback",
-        "rev": "7e1c56460359021e5ae52dc39c344d677ac17a65",
-        "type": "github"
-      },
-      "original": {
-        "owner": "meelgroup",
-        "ref": "main",
-        "repo": "cadiback",
-        "type": "github"
-      }
-    },
-    "cadical": {
-      "inputs": {
-        "nixpkgs": [
-          "cadiback",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1794644193,
-        "narHash": "sha256-chrxgtyToeKoWL+MfKkeyyjuHufSbrJivHSiLinOs0U=",
-        "owner": "meelgroup",
-        "repo": "cadical",
-        "rev": "dd795586eed2285de5ee9dafa84ddeb85654a722",
-        "type": "github"
-      },
-      "original": {
-        "owner": "meelgroup",
-        "ref": "master",
-        "repo": "cadical",
         "type": "github"
       }
     },
     "cryptominisat": {
       "inputs": {
-        "cadiback": [
-          "cadiback"
+        "meel-cadiback": [
+          "meel-cadiback"
         ],
-        "cadical": [
+        "meel-cadical": [
           "cryptominisat",
-          "cadiback",
-          "cadical"
+          "meel-cadiback",
+          "meel-cadical"
         ],
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1795379360,
-        "narHash": "sha256-bwzhsk81iecPvdLki8LUGdr2ycLEQQNA+gaQ0LAxve4=",
+        "lastModified": 1796332341,
+        "narHash": "sha256-8uD6Jkmq0yaouxdobLbJtD5cf4/xwuVqGoyYWegiFb8=",
         "owner": "msoos",
         "repo": "cryptominisat",
-        "rev": "857f5ea37e7b9a83557b2b2322d246669765baf5",
+        "rev": "0803333c5a9925fd28e1e7ababb3483ab81ff4bb",
         "type": "github"
       },
       "original": {
         "owner": "msoos",
-        "ref": "master",
+        "ref": "release/v5.18.1",
         "repo": "cryptominisat",
         "type": "github"
       }
     },
-    "evalmaxsat": {
+    "meel-cadiback": {
+      "inputs": {
+        "meel-cadical": [
+          "meel-cadical"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796331972,
+        "narHash": "sha256-oSVWuOmpuC0BmVI8vnktDJSBHv3Q/x/Yc6reijuzUOs=",
+        "owner": "meelgroup",
+        "repo": "cadiback",
+        "rev": "a214a0e5ef5de1274489cefae5598662160768e4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "meelgroup",
+        "ref": "rel-0.3.0",
+        "repo": "cadiback",
+        "type": "github"
+      }
+    },
+    "meel-cadical": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1779611932,
-        "narHash": "sha256-OV4I3xf/jwZBXuP0wIDAA5EmsuayJO09/iCx6j1zZ8g=",
+        "lastModified": 1795561314,
+        "narHash": "sha256-SRnmd/zSVy/wRB6ddCZtpbeyjyCXHjnpWBbQhzhskac=",
         "owner": "meelgroup",
-        "repo": "EvalMaxSAT",
-        "rev": "9587d6e215054bfc74d0c496c01a12afd7a92a6e",
+        "repo": "cadical",
+        "rev": "c3fa517de47e7089cd80b491397cd333b1938302",
         "type": "github"
       },
       "original": {
         "owner": "meelgroup",
-        "ref": "master",
-        "repo": "EvalMaxSAT",
+        "ref": "rel-3.0.1-meel.1",
+        "repo": "cadical",
         "type": "github"
       }
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1795249095,
-        "narHash": "sha256-8JDgyVvWUZg5m9hNlL8Ge9aT647ng3Ukc8NPMiKNTPQ=",
+        "lastModified": 1797493581,
+        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "93a9ed0a866099a230ed5146a5bb7d16fd5c9b14",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
         "type": "github"
       },
       "original": {
@@ -193,9 +166,9 @@
       "inputs": {
         "approxmc": "approxmc",
         "arjun": "arjun",
-        "cadiback": "cadiback",
         "cryptominisat": "cryptominisat",
-        "evalmaxsat": "evalmaxsat",
+        "meel-cadiback": "meel-cadiback",
+        "meel-cadical": "meel-cadical",
         "nixpkgs": "nixpkgs",
         "sbva": "sbva",
         "treedecomp": "treedecomp"
@@ -217,8 +190,8 @@
       },
       "original": {
         "owner": "meelgroup",
-        "ref": "master",
         "repo": "sbva",
+        "rev": "306d037a4f4d787312f99d2a139b66be741344d5",
         "type": "github"
       }
     },
