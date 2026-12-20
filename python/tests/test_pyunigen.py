@@ -184,3 +184,17 @@ def test_reinit_forgets_everything(arjun):
     cells, hashes, samples = s.sample(num=5)
     assert cells * 2**hashes == 3
     assert all([abs(lit) for lit in x] == [1, 2] for x in samples)
+
+
+@pytest.mark.parametrize("kwargs, error", [
+    ({"epsilon": 3}, ValueError),
+    ({"epsilon": 0}, ValueError),
+    ({"delta": 1}, ValueError),
+    ({"kappa": -0.5}, ValueError),
+    ({"verbosity": -1}, ValueError),
+    ({"seed": "x"}, TypeError),
+    ({"nosuchoption": 1}, TypeError),
+])
+def test_bad_sampler_args(kwargs, error):
+    with pytest.raises(error):
+        Sampler(**kwargs)

@@ -176,16 +176,16 @@ static void setup_sampler(PySampler *self, PyObject *args, PyObject *kwds)
         return;
     }
     if (self->epsilon <= 0 || self->epsilon >= 1) {
-        PyErr_SetString(PyExc_ValueError, "epsilon must be greater than 0");
+        PyErr_SetString(PyExc_ValueError, "epsilon must be between 0 and 1, exclusive");
         return;
     }
     if (self->delta <= 0 || self->delta >= 1) {
-        PyErr_SetString(PyExc_ValueError, "delta must be greater than 0");
+        PyErr_SetString(PyExc_ValueError, "delta must be between 0 and 1, exclusive");
         return;
     }
 
     if (self->kappa <= 0 || self->kappa >= 1) {
-        PyErr_SetString(PyExc_ValueError, "kappa must be greater than 0");
+        PyErr_SetString(PyExc_ValueError, "kappa must be between 0 and 1, exclusive");
         return;
     }
 
@@ -475,6 +475,7 @@ static int PySampler_init(PySampler *self, PyObject *args, PyObject *kwds)
     }
 
     setup_sampler(self, args, kwds);
+    if (PyErr_Occurred()) return -1;
 
     if (!self->unig) {
         return -1;
