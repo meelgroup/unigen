@@ -151,6 +151,7 @@ static void setup_sampler(PySampler *self, PyObject *args, PyObject *kwds)
     self->called_already = false;
     self->samples_needed = 5;
     self->samples_generated = 0;
+    self->sampling_set.clear();
     self->fg = std::make_unique<ArjunNS::FGenMpz>();
     self->appmc = new ApproxMC::AppMC(self->fg);
     self->cnf = new ArjunNS::SimplifiedCNF(self->fg);
@@ -401,8 +402,10 @@ static PyObject* sample(PySampler *self, PyObject *args, PyObject *kwds)
     if (cell_hash_count_obj != NULL) {
         // the given count is of the input, the sampler needs that of the simplified CNF
         if (sol_count.hashCount >= mult_log2) sol_count.hashCount -= mult_log2;
-        else {
-            sol_count.cellSolCount >>= (mult_log2 - sol_count.hashCount);
+        else if (sol_count.cellSolCount != 0) {
+            // a count that is too low must not become 0, i.e. UNSAT
+            const uint32_t shift = mult_log2 - sol_count.hashCount;
+            sol_count.cellSolCount = shift < 64 ? std::max<uint64_t>(sol_count.cellSolCount >> shift, 1) : 1;
             sol_count.hashCount = 0;
         }
     } else if (sat) {

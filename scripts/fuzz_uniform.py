@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-# Fuzz unigen's samples for validity and uniformity. Usage: ./fuzz_uniform.py [-j 16] [--seed N]
+# Fuzz the samples of unigen and pyunigen for validity and uniformity, and pyunigen's count.
+# Usage: ./fuzz_uniform.py [-j 16] [--seed N] [--module DIR]
 
 import argparse
 import itertools
+import json
+import math
 import multiprocessing
 import os
 import random
+import shlex
 import shutil
 import subprocess
 import sys
@@ -29,6 +33,11 @@ def set_up_parser():
     p.add_argument("--unigen", default=os.path.join(HERE, "..", "build-native", "unigen"))
     p.add_argument("--cms", default=os.path.join(SAT_DIR, "cryptominisat", "build", "cryptominisat5"),
                    help="Reference solver: enumerates the projected solutions, checks samples")
+    p.add_argument("--ganak", default=os.path.join(SAT_DIR, "ganak", "build"),
+                   help="Dir of ganak and bdnnf: exact counts, also of each literal, and checks samples")
+    p.add_argument("--module", help="Dir of the built pyunigen .so. Default: the installed package")
+    p.add_argument("--api", choices=["cli", "python", "both"], default="both",
+                   help="What to fuzz. both: each test picks one")
     p.add_argument("--cfuzz", default=os.path.join(SAT_DIR, "count_fuzzer"),
                    help="count_fuzzer dir, for its CNF generators")
     p.add_argument("--seed", type=int, help="Run only this one test")
@@ -101,7 +110,20 @@ def gen_cnf(t, fname):
         k = t.rnd.choice([t.rnd.randint(0, max(1, nvars // 5)), t.rnd.randint(nvars // 4, nvars // 2 + 1),
                           t.rnd.randint(1, min(nvars, 14))])
         show = sorted(t.rnd.sample(range(1, nvars + 1), min(k, nvars)))
+    if t.rnd.random() < 0.5:
+        nvars, cls, show = add_free_vars(t, nvars, cls, show)
     return nvars, cls, show
+
+
+def add_free_vars(t, nvars, cls, show):
+    """Vars in no clause: Arjun takes the sampling ones out, into the count's multiplier"""
+    n = nvars + t.rnd.choice([1, 2, 3, 5, 70])
+    m = [0] + sorted(t.rnd.sample(range(1, n + 1), nvars))
+    free = sorted(set(range(1, n + 1)) - set(m))
+    cls = [[m[l] if l > 0 else -m[-l] for l in c] for c in cls]
+    if show is not None:
+        show = sorted([m[v] for v in show] + t.rnd.sample(free, t.rnd.randint(1, len(free))))
+    return n, cls, show
 
 
 def run(cmd, tout, cwd=None):
@@ -127,6 +149,37 @@ def cms_enum(t, fname, maxsol):
     if len(sols) != len(set(sols)):
         raise Fail("cms gave a solution twice")
     return None if len(sols) > maxsol else set(sols)
+
+
+class Circuit:
+    """Ganak's d-DNNF of the CNF: exact count, count of the solutions with each literal"""
+    def __init__(self, t, fname):
+        self.t, self.fname = t, fname + ".bdnnf"
+        r = run([os.path.join(t.opts.ganak, "ganak"), "--verb", "0", "--maxcache", "500",
+                 "--compile", self.fname, fname], 60)
+        if r.returncode != 0:
+            raise Fail(f"ganak exited with {r.returncode}\n{r.stderr[-3000:]}")
+        self.count = int(self.query("count")[0])
+
+    def query(self, cmd, *args):
+        r = run([os.path.join(self.t.opts.ganak, "bdnnf"), cmd, self.fname, *args], self.t.opts.tout)
+        if r.returncode != 0:
+            raise Fail(f"bdnnf {cmd} exited with {r.returncode}\n{r.stderr[-3000:]}")
+        return [l for l in r.stdout.splitlines() if not l.startswith("c ")]
+
+    def lits(self):
+        return {int(l): int(c) for l, c in (line.split() for line in self.query("lits"))}
+
+    def check_sols(self, sols):
+        qname = self.fname + ".queries"
+        with open(qname, "w") as f:
+            f.writelines(" ".join(map(str, s)) + "\n" for s in sols)
+        res = self.query("batch", qname, "--sat")
+        if len(res) != len(sols):
+            raise Fail(f"bdnnf batch gave {len(res)} answers for {len(sols)} queries")
+        for s, ans in zip(sols, res):
+            if ans != "SAT":
+                raise Fail(f"sample {s} is not a projected solution")
 
 
 def brute_enum(nvars, cls, show):
@@ -195,6 +248,20 @@ def unigen_opts(t):
     return ret + extra
 
 
+def pyunigen_opts(t):
+    r = t.rnd
+    o = ["--arjun", str(int(r.random() < 0.8))]
+    if r.random() < 0.2:
+        o += ["--multisample", "1"]
+    if r.random() < 0.2:
+        o += ["--kappa", str(r.choice([0.3, 0.638, 0.9]))]
+    if r.random() < 0.2:
+        o += ["--epsilon", str(r.choice([0.3, 0.5, 0.8]))]
+    if r.random() < 0.2:
+        o += ["--delta", str(r.choice([0.05, 0.2, 0.4]))]
+    return o
+
+
 def max_samples(t, opts):
     return min(1000, t.opts.maxsamples) if opt_val(opts, "--simplify") == "0" else t.opts.maxsamples
 
@@ -222,6 +289,53 @@ def run_unigen(t, fname, opts, nsamples):
                     raise Fail(f"malformed sample line: {line!r}")
                 samples.append(lits[:-1])
     return r, samples
+
+
+def run_pyunigen(t, fname, opts, nsamples, show, given=None):
+    """Returns the samples and the count, as (cells, hashes)"""
+    sampler = {"seed": t.rnd.randint(0, 10**6)}
+    for name, val in zip(opts[::2], opts[1::2]):
+        sampler[name[2:]] = float(val) if name in ("--kappa", "--epsilon", "--delta") else int(val)
+    order = t.rnd.sample(show, len(show))
+    sample = {"num": nsamples, "sampling_set": order}
+    if given is not None:
+        sample["cell_hash_count"] = given
+    sfile = fname + ".samples"
+    cmd = [sys.executable, os.path.join(HERE, "pyunigen_sample.py"), fname, sfile,
+           json.dumps({"sampler": sampler, "sample": sample})]
+    t.cmds.append(" ".join(map(shlex.quote, cmd)))
+    t.log(t.cmds[-1])
+    r = run(cmd, t.opts.tout)
+    if r.returncode != 0:
+        raise Fail(f"pyunigen exited with {r.returncode}\n{r.stdout[-3000:]}{r.stderr[-3000:]}")
+    with open(sfile) as f:
+        samples = [[int(x) for x in line.split()[:-1]] for line in f]
+    for s in samples:
+        if [abs(l) for l in s] != order:
+            raise Fail(f"sample is not in the order of the sampling set {order}: {s}")
+    return samples, tuple(map(int, r.stdout.splitlines()[-1].split()[1:]))
+
+
+def check_count(t, fname, opts, show, exact, count):
+    """Below ApproxMC's threshold the count is exact. Above it, it may be outside the epsilon bounds
+    with probability delta, so then most of the recounts must be outside, too"""
+    eps = float(opt_val(opts, "--epsilon") or 0.8)
+    got = count[0] * 2 ** count[1]
+    msg = f"count {count[0]}*2**{count[1]} = {got}, exact {exact}"
+    t.log(msg)
+    if exact <= 9.84 * (1 + 1 / eps) ** 2:
+        if got != exact:
+            raise Fail("WRONG COUNT " + msg)
+        return
+
+    def outside(c):
+        return not exact / (1 + eps) <= c[0] * 2 ** c[1] <= exact * (1 + eps)
+    if outside(count):
+        ncmds = len(t.cmds)
+        counts = [run_pyunigen(t, fname, opts, 1, show)[1] for _ in range(15)]
+        if sum(map(outside, counts)) > 10:
+            raise Fail(f"WRONG COUNT {msg}, recounts: {counts}")
+        del t.cmds[ncmds:]
 
 
 def check_samples(nvars, cls, show, opts, samples, nsamples):
@@ -261,6 +375,26 @@ def chi2_check(t, what, proj, sols, opts):
     if p < t.opts.pval:
         raise Fail("NOT UNIFORM " + msg)
     return f" {what}-p {p:.2g}"
+
+
+def marginals_check(t, proj, circ, show, opts):
+    """Too many solutions to count the samples of each: check how often each var is true"""
+    if opt_val(opts, "--multisample") == "1":
+        return ""
+    lits = circ.lits()
+    ones = {v: 0 for v in show}
+    for s in proj:
+        for l in s:
+            if l > 0:
+                ones[l] += 1
+    worst = 1.0
+    for v in show:
+        p = binomtest(ones[v], len(proj), lits[v] / circ.count).pvalue
+        worst = min(worst, p)
+        if p < t.opts.pval / len(show):
+            raise Fail(f"NOT UNIFORM var {v} is true in {ones[v]} of {len(proj)} samples, "
+                       f"but in {lits[v]} of {circ.count} solutions, binom-p {p:.3g}")
+    return f" marginals-p {worst:.2g}"
 
 
 def kernel_test(t, fname, nvars, cls, show, opts, sigma1, sols):
@@ -318,9 +452,13 @@ def kernel_test(t, fname, nvars, cls, show, opts, sigma1, sols):
     assert len(ksols) == 2 * c
 
     nks = min(max(300, t.opts.persol * 2 * c), max_samples(t, opts))
-    r, samples = run_unigen(t, kname, opts, nks)
-    if r.returncode != 0:
-        raise Fail(f"unigen exited with {r.returncode} on the kernel\n{r.stdout[-3000:]}")
+    if t.python:
+        samples, count = run_pyunigen(t, kname, opts, nks, kshow)
+        check_count(t, kname, opts, kshow, 2 * c, count)
+    else:
+        r, samples = run_unigen(t, kname, opts, nks)
+        if r.returncode != 0:
+            raise Fail(f"unigen exited with {r.returncode} on the kernel\n{r.stdout[-3000:]}")
     kproj = check_samples(nvars + m, kcls, kshow, opts, samples, nks)
     n1 = 0
     for s in kproj:
@@ -343,6 +481,7 @@ class Test:
     def __init__(self, opts, seed):
         self.opts, self.seed = opts, seed
         self.rnd = random.Random(seed)
+        self.python = opts.api == "python" or (opts.api == "both" and self.rnd.random() < 0.5)
         self.cmds, self.lines = [], []
         self.dir = None
 
@@ -363,6 +502,13 @@ def unique_dir(outdir, seed, max_tries=10000):
     sys.exit(1)
 
 
+def rnd_count(t, exact):
+    """exact, off by at most epsilon=0.8, as (cells, hashes) with at most 10 bits of cells"""
+    h = max(0, exact.bit_length() - t.rnd.randint(1, 10))
+    num = t.rnd.choice([10, 10, 6, 17])
+    return [max(1, (exact * num // 10) >> h), h] if exact else [0, 0]
+
+
 def one_test(t):
     d = t.dir = unique_dir(t.opts.outdir, t.seed)
     fname = os.path.join(d, "fuzz.cnf")
@@ -373,33 +519,56 @@ def one_test(t):
     sols = cms_enum(t, fname, t.opts.maxsols)
     if sols is not None and nvars <= 12 and brute_enum(nvars, cls, show) != sols:
         raise Fail("cms' projected solutions differ from brute force")
-    opts = unigen_opts(t)
-    if sols is not None and not sols:
-        r, _ = run_unigen(t, fname, opts, 10)
-        if r.returncode == 0 or "unsatisfiable" not in r.stdout:
-            raise Fail(f"UNSAT input, but unigen exited with {r.returncode}\n{r.stdout[-3000:]}")
-        return d, "unsat"
+    try:
+        circ = Circuit(t, fname)
+    except Skip:
+        circ = None
+    if circ is not None and (circ.count != len(sols) if sols is not None else circ.count <= t.opts.maxsols):
+        raise Fail(f"ganak counts {circ.count} projected solutions, cms "
+                   + (f"{len(sols)}" if sols is not None else f"more than {t.opts.maxsols}"))
+    opts = pyunigen_opts(t) if t.python else unigen_opts(t)
+    unsat = not sols if sols is not None else False
     if sols is None:
-        nsamples = 200
+        nsamples = 500
     else:
         nsamples = min(max(300, t.opts.persol * len(sols)), max_samples(t, opts))
-    r, samples = run_unigen(t, fname, opts, nsamples)
-    if r.returncode != 0:
-        if sols is None and "unsatisfiable" in r.stdout and not cms_sat(t, fname, []):
-            return d, "unsat"
-        raise Fail(f"unigen exited with {r.returncode}\n{r.stdout[-3000:]}")
+    if t.python:
+        given = None
+        if circ is not None and t.rnd.random() < 0.2:
+            given = rnd_count(t, circ.count)
+        samples, count = run_pyunigen(t, fname, opts, nsamples, show, given)
+        if unsat:
+            if count != (0, 0) or samples:
+                raise Fail(f"UNSAT input, but pyunigen gave count {count} and {len(samples)} samples")
+            return d, "python unsat"
+        if given is not None:
+            if not given[0] * 2 ** given[1] / 2 <= count[0] * 2 ** count[1] <= circ.count * 2:
+                raise Fail(f"WRONG COUNT {count}, was given {given}, exact {circ.count}")
+        elif circ is not None:
+            check_count(t, fname, opts, show, circ.count, count)
+    else:
+        r, samples = run_unigen(t, fname, opts, 10 if unsat else nsamples)
+        if unsat:
+            if r.returncode == 0 or "unsatisfiable" not in r.stdout:
+                raise Fail(f"UNSAT input, but unigen exited with {r.returncode}\n{r.stdout[-3000:]}")
+            return d, "cli unsat"
+        if r.returncode != 0:
+            raise Fail(f"unigen exited with {r.returncode}\n{r.stdout[-3000:]}")
     proj = check_samples(nvars, cls, show, opts, samples, nsamples)
+    msg = "python " if t.python else "cli "
     if sols is not None:
         for s in proj:
             if s not in sols:
                 raise Fail(f"sample {s} is not a projected solution")
-        msg = f"sols {len(sols)}" + chi2_check(t, "input", proj, sols, opts)
+        msg += f"sols {len(sols)}" + chi2_check(t, "input", proj, sols, opts)
+    elif circ is not None:
+        circ.check_sols(sorted(set(proj)))
+        msg += f"sols 2**{math.log2(circ.count):.1f}" + marginals_check(t, proj, circ, show, opts)
     else:
-        msg = "sols >" + str(t.opts.maxsols)
-        if opt_val(opts, "--fullsol") != "1":
-            for s in t.rnd.sample(sorted(set(proj)), min(10, len(set(proj)))):
-                if not cms_sat(t, fname, list(s)):
-                    raise Fail(f"sample {s} is not a projected solution")
+        msg += "sols >" + str(t.opts.maxsols)
+        for s in t.rnd.sample(sorted(set(proj)), min(10, len(set(proj)))):
+            if not cms_sat(t, fname, list(s)):
+                raise Fail(f"sample {s} is not a projected solution")
     if show and t.rnd.random() < t.opts.kernel:
         msg += kernel_test(t, fname, nvars, cls, show, opts, proj[0], sols)
     return d, msg
@@ -426,7 +595,17 @@ def worker(args):
 
 def main():
     opts = set_up_parser().parse_args()
-    for exe in (opts.unigen, opts.cms):
+    if opts.module:
+        os.environ["PYTHONPATH"] = os.path.abspath(opts.module)
+    if opts.api != "cli":
+        r = subprocess.run([sys.executable, "-c", "import pyunigen; print(pyunigen.__file__)"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f"ERROR: cannot import pyunigen. Use --module, or --api cli\n{r.stderr}")
+            sys.exit(1)
+        print("pyunigen:", r.stdout.strip())
+    exes = [opts.cms, os.path.join(opts.ganak, "ganak"), os.path.join(opts.ganak, "bdnnf")]
+    for exe in exes + ([opts.unigen] if opts.api != "python" else []):
         if not os.access(exe, os.X_OK):
             print(f"ERROR: not executable: {exe}")
             sys.exit(1)
