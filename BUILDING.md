@@ -19,7 +19,7 @@ their own (SBVA, CaDiCaL, CaDiBack). CMake finds each one in this order:
 
 1. a pre-built tree given as `-D<name>_DIR=...` (e.g. `-Darjun_DIR=../arjun/build`);
 2. a sibling checkout next to `unigen/` (e.g. `../arjun`), built as part of UniGen;
-3. otherwise it is fetched from GitHub.
+3. otherwise it is fetched from GitHub, at the release pinned in `CMakeLists.txt`.
 
 So a plain build needs only the system libraries:
 
