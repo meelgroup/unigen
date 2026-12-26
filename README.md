@@ -12,7 +12,7 @@ for credits.  A large part of the work is in CryptoMiniSat
 
 ## Installation
 You can use UniGen online, straight [from your
-browser](https://www.msoos.org/unigen/)
+browser](https://meelgroup.github.io/unigen/)
 
 Use of the [release binaries](https://github.com/meelgroup/unigen/releases) is
 _strongly_ encouraged, as UniGen requires a specific set of libraries to be
