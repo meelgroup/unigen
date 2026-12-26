@@ -7,29 +7,29 @@
     # pull them in, and approxmc's exported config needs treedecomp. Declare them
     # here as single anchors so the whole tree shares one of each.
     meel-cadical = {
-      url = "github:meelgroup/cadical?ref=rel-3.0.1-meel.1";
+      url = "github:meelgroup/cadical?ref=rel-3.0.1-meel.2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     meel-cadiback = {
-      url = "github:meelgroup/cadiback?ref=rel-0.3.0";
+      url = "github:meelgroup/cadiback?ref=rel-0.4.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.meel-cadical.follows = "meel-cadical";
     };
     treedecomp = {
-      url = "github:meelgroup/treedecomp/main";
+      url = "github:meelgroup/treedecomp?ref=release/v1.0.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     cryptominisat = {
-      url = "github:msoos/cryptominisat?ref=release/v5.18.1";
+      url = "github:msoos/cryptominisat?ref=release/v5.20.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.meel-cadiback.follows = "meel-cadiback";
     };
     sbva = {
-      url = "github:meelgroup/sbva/306d037a4f4d787312f99d2a139b66be741344d5";
+      url = "github:meelgroup/sbva?ref=release/v1.3.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     arjun = {
-      url = "github:meelgroup/arjun?ref=release/v2.11.0";
+      url = "github:meelgroup/arjun?ref=release/v2.13.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.meel-cadiback.follows = "meel-cadiback";
       inputs.meel-cadical.follows = "meel-cadical";
@@ -38,7 +38,7 @@
       inputs.treedecomp.follows = "treedecomp";
     };
     approxmc = {
-      url = "github:meelgroup/approxmc?ref=release/v4.4.3";
+      url = "github:meelgroup/approxmc?ref=release/v4.4.5";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.meel-cadiback.follows = "meel-cadiback";
       inputs.arjun.follows = "arjun";
