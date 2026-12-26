@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
-cmake_minimum_required(VERSION 3.18 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 
 # -----------------------------------------------------------------------------
 # Make RelWithDebInfo the default build type if otherwise not set
@@ -59,7 +59,7 @@ set(CMAKE_EXPORT_PACKAGE_REGISTRY OFF)
 project(unigen)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_C_STANDARD 99)
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include(GenerateExportHeader)
 include(GNUInstallDirs)
@@ -439,27 +439,28 @@ set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 macro(declare_pinned_deps)
     FetchContent_Declare(cryptominisat5
         GIT_REPOSITORY https://github.com/msoos/cryptominisat
-        GIT_TAG        release/v5.18.1
+        GIT_TAG        release/v5.20.0
         GIT_SHALLOW    TRUE)
     FetchContent_Declare(arjun
         GIT_REPOSITORY https://github.com/meelgroup/arjun.git
-        GIT_TAG        release/v2.11.0
+        GIT_TAG        release/v2.13.0
         GIT_SHALLOW    TRUE)
     FetchContent_Declare(approxmc
         GIT_REPOSITORY https://github.com/meelgroup/approxmc.git
-        GIT_TAG        release/v4.4.3
+        GIT_TAG        release/v4.4.5
         GIT_SHALLOW    TRUE)
     FetchContent_Declare(cadical
         GIT_REPOSITORY https://github.com/meelgroup/cadical
-        GIT_TAG        rel-3.0.1-meel.1
+        GIT_TAG        rel-3.0.1-meel.2
         GIT_SHALLOW    TRUE)
     FetchContent_Declare(cadiback
         GIT_REPOSITORY https://github.com/meelgroup/cadiback
-        GIT_TAG        rel-0.3.0
+        GIT_TAG        rel-0.4.0
         GIT_SHALLOW    TRUE)
     FetchContent_Declare(sbva
         GIT_REPOSITORY https://github.com/meelgroup/SBVA.git
-        GIT_TAG        306d037a4f4d787312f99d2a139b66be741344d5)
+        GIT_TAG        release/v1.3.0
+        GIT_SHALLOW    TRUE)
 endmacro()
 
 # ---- cadical, cadiback, sbva (deps of cryptominisat and arjun) ----
@@ -556,7 +557,7 @@ if(BUILD_PYTHON_EXTENSION)
     python_add_library(pyunigen MODULE WITH_SOABI python/src/pyunigen.cpp)
     target_compile_definitions(pyunigen PRIVATE UNIGEN_FULL_VERSION="${UNIGEN_FULL_VERSION}")
     target_link_libraries(pyunigen PRIVATE unigen approxmc arjun PkgConfig::GMP PkgConfig::MPFR)
-    target_compile_features(pyunigen PRIVATE cxx_std_20)
+    target_compile_features(pyunigen PRIVATE cxx_std_23)
     # Only the extension goes into the wheel, not the library, headers or binary
     install(TARGETS pyunigen DESTINATION . COMPONENT python)
 endif()
